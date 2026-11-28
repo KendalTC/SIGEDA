@@ -180,6 +180,13 @@ El formato utiliza estas categorías:
   `sigeda-watchdog.timer`). 3 pruebas automáticas nuevas, probado
   también de verdad simulando el corte (mover el archivo de vuelta a
   cuarentena, y borrarlo del todo).
+- Observación 4 de la misma retroalimentación: "Pesa 10,0 MB" para un
+  archivo de 10 485 761 bytes (1 byte sobre el máximo) parecía decir
+  que mide justo el límite, no que lo pasa — el redondeo ahora va
+  siempre hacia arriba. El mensaje de un archivo vacío (0 bytes) decía
+  "Es un archivo PDF. Solo se aceptan PDF o PNG" (contradictorio: PDF
+  sí se acepta); ahora dice que está vacío. 2 pruebas automáticas
+  nuevas (`controlador.py`).
 
 ### Added
 

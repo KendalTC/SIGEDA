@@ -197,6 +197,42 @@ class CargaDeDocumentoCU04Tests(TestCase):
         self.assertIn(",", mensaje)  # separador decimal costarricense
         self.assertEqual(Documento.objects.count(), documentos_antes)
 
+    def test_archivo_1_byte_sobre_el_limite_no_dice_pesa_10_0_mb(self):
+        """
+        Observación 4 de la retroalimentación del Plan de Pruebas
+        (16/11/2026): con el redondeo anterior, 10 485 761 bytes (1
+        byte sobre el máximo) mostraba "Pesa 10,0 MB", que parece decir
+        que mide justo el límite, no que lo pasa.
+        """
+        contenido = b"0" * (10 * 1024 * 1024 + 1)
+
+        with self.assertRaises(ValidacionArchivoError) as contexto:
+            self.controlador.validar_archivo(
+                nombre_original="plano.pdf", contenido=contenido,
+            )
+
+        self.assertNotIn("10,0 MB", str(contexto.exception))
+
+    def test_rechaza_archivo_vacio_con_mensaje_propio(self):
+        documentos_antes = Documento.objects.count()
+
+        with self.assertRaises(ValidacionArchivoError) as contexto:
+            self.controlador.cargar_documento(
+                abonado=self.abonado,
+                tipo_documento=self.tipo_documento,
+                persona=self.titular,
+                nombre_identificador=None,
+                fecha_documento=datetime.date(2026, 1, 1),
+                nombre_original="vacio.pdf",
+                contenido=b"",
+                cuenta=self.cuenta,
+            )
+
+        mensaje = str(contexto.exception)
+        self.assertIn("vacío", mensaje)
+        self.assertNotIn("Solo se aceptan PDF o PNG", mensaje)
+        self.assertEqual(Documento.objects.count(), documentos_antes)
+
     def test_lote_con_un_archivo_invalido_no_guarda_ninguno(self):
         """Mientras haya errores no se guarda nada (ficha PAN-05)."""
 

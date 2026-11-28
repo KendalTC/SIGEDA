@@ -10,6 +10,7 @@ documento debe tener un vínculo vigente con el abonado.
 """
 
 import hashlib
+import math
 from dataclasses import dataclass
 
 from django.db import transaction
@@ -71,12 +72,29 @@ class ControladorDocumentos:
         """Devuelve el formato detectado (PDF/PNG) o lanza ValidacionArchivoError."""
 
         if len(contenido) > TAMANO_MAXIMO_BYTES:
+            # Observación 4 de la retroalimentación del Plan de Pruebas
+            # (16/11/2026): redondear con :.1f podía mostrar "Pesa 10,0
+            # MB" para un archivo que en realidad pesa 10 485 761 bytes
+            # (1 byte por encima del máximo) -- parece decir que mide
+            # justo el límite, no que lo pasa. Redondeando siempre hacia
+            # arriba, un archivo que de verdad pesa más de 10 MB nunca
+            # se muestra como "10,0".
             tamano_mb = len(contenido) / (1024 * 1024)
-            tamano_mb_cr = f"{tamano_mb:.1f}".replace(".", ",")
+            tamano_mb_cr = f"{math.ceil(tamano_mb * 10) / 10:.1f}".replace(".", ",")
 
             raise ValidacionArchivoError(
                 f"Pesa {tamano_mb_cr} MB y el máximo es 10 MB. Escanéelo a "
                 "menor resolución o divídalo en dos archivos."
+            )
+
+        if len(contenido) == 0:
+            # Observación 4: antes caía en el mensaje de formato de
+            # abajo, que con un archivo "vacio.pdf" vacío decía "Es un
+            # archivo PDF. Solo se aceptan PDF o PNG" -- contradictorio
+            # (PDF sí se acepta); la causa real es otra, el archivo no
+            # tiene contenido.
+            raise ValidacionArchivoError(
+                "El archivo está vacío (0 bytes). Vuelva a escanearlo."
             )
 
         formato = _detectar_formato(contenido)
