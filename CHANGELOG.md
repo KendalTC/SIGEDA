@@ -35,6 +35,11 @@ El formato utiliza estas categorías:
 > `.exe` compilado e instalado). Encontró varios problemas reales —
 > detallados abajo — ya corregidos donde fue simple, anotados como
 > pendientes donde no.
+>
+> 28/11/2026: construida PAN-02 "Inicio" (el único enlace global del
+> mapa de navegación del prototipo que faltaba) y encontrada la causa
+> real — no solo el síntoma — del bug de red de Docker en WSL2 del
+> 24/11/2026.
 
 ### Added
 
@@ -60,6 +65,24 @@ El formato utiliza estas categorías:
   barra lateral agrupada, botones y tarjetas más espaciados en las 17
   pantallas, sin cambiar ninguna regla de negocio. 0 infracciones de
   accesibilidad (axe-core) mantenidas.
+- **PAN-02 "Inicio" (28/11/2026)**: el único enlace global del mapa de
+  navegación del prototipo (`pantallas.json`, sección "NAV") que nunca
+  se había construido — quien iniciaba sesión caía directo en "Buscar
+  expediente". Contenido fiel al `SCREENS["PAN-02"]` del prototipo
+  navegable (saludo según la hora, fecha de hoy, aviso si el respaldo
+  quedó fallido o pendiente, 3 accesos directos, "Últimos expedientes
+  abiertos"), salvo el panel "Avance de la digitalización" (pedido
+  explícito de Kendal: no es tan importante). "Últimos expedientes
+  abiertos" se guarda en `localStorage` por cuenta
+  (`features/sigeda/expedientes-recientes.ts`): no hay ningún registro
+  de "consulta" en la bitácora (RF-15 solo registra cambios, abrir un
+  expediente no es uno), así que no hay de dónde más sacarlo sin
+  inventar un dato que el servidor no tiene. El login ahora redirige
+  ahí (antes a un abonado de prueba hardcodeado, `0412`). Verificado de
+  punta a punta con Playwright contra la app real (login, los 7
+  enlaces de la barra lateral, buscar y abrir el abonado 0412, volver a
+  Inicio y confirmarlo en "recientes"), 0 infracciones de
+  accesibilidad.
 
 ### Changed
 
@@ -84,6 +107,23 @@ El formato utiliza estas categorías:
   cuando esa variable se agregó el 23/11/2026) — encontrado el
   24/11/2026 en la primera instalación real, cuando `start.sh` lo
   rechazó recién al validar el entorno.
+- **Causa real (no solo el síntoma) del bug de red de Docker en WSL2**
+  anotado como pendiente el 24/11/2026 ("la red interna de Docker se
+  puede quedar en mal estado... se corrige con
+  `systemctl restart docker`"). Reproducido el 28/11/2026 en la laptop
+  de Kendal: `nginx` fallaba con "host not found in upstream" al
+  arrancar, o con `recv() failed (111: Connection refused) while
+  resolving` después. La causa real es que nginx resuelve
+  "frontend"/"backend" **una sola vez**, con el resolvedor del sistema
+  operativo, al arrancar — y en esta laptop ese resolvedor hereda de
+  Tailscale (la VPN instalada) una lista de dominios de búsqueda
+  (`search ...` + `options ndots:0` en `/etc/resolv.conf`) que puede
+  hacer fallar esa única resolución. Reiniciar Docker "arreglaba" esto
+  por pura casualidad: regenera `/etc/resolv.conf` en ese momento, no
+  corrige la causa. Arreglo real en `infra/nginx/default.conf` y
+  `default.prod.conf`: `resolver 127.0.0.11 valid=10s;` (el DNS propio
+  de Docker) + `proxy_pass` a una variable, para que nginx vuelva a
+  resolver en cada petición en vez de una sola vez al arrancar.
 
 ### Removed
 
@@ -136,20 +176,6 @@ El formato utiliza estas categorías:
   durante la misma prueba. Si vuelve a pasar, se corrige con
   `ALTER USER sigeda WITH PASSWORD '...'` usando el valor real de
   `.env.prod`, sin perder datos.
-- La red interna de Docker (el puente entre contenedores) se puede
-  quedar en mal estado dentro de la distro WSL2 — todas las conexiones
-  entre contenedores (incluida la del propio healthcheck) empiezan a
-  fallar con "upstream timed out"/"connection timeout" aunque cada
-  contenedor se vea sano por separado. Se corrige con
-  `sudo systemctl restart docker` dentro de la distro (`sigeda-wsl` en
-  producción). Pasó dos veces hoy, en dos distros WSL2 distintas de la
-  misma laptop — vale la pena anotarlo en `infra/windows/README.md`
-  como paso de troubleshooting si se repite en la ASADA.
-- **PAN-02 "Inicio"**: nunca se construyó como pantalla propia (decisión
-  ya pendiente desde el Incremento 2a, no es nuevo de hoy) — quien
-  inicia sesión va directo a "Buscar expediente". El mapa de navegación
-  del prototipo la marca como destino global. Falta decidir qué debería
-  mostrar antes de construirla.
 - Volver a registrar el runner self-hosted de GitHub Actions con el label
   `sigeda-windows` si se usa en otra máquina — hoy ya se registró y
   probó con éxito en la laptop de Kendal.

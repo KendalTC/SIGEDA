@@ -157,7 +157,7 @@ export default function SigedaLoginPage() {
         return;
       }
 
-      router.push("/sigeda/expedientes/0412");
+      router.push("/sigeda");
     } catch (err) {
       if (err instanceof ApiError && err.status === 423) {
         setBloqueada(true);
@@ -213,7 +213,7 @@ export default function SigedaLoginPage() {
         },
       });
 
-      router.push("/sigeda/expedientes/0412");
+      router.push("/sigeda");
     } catch (err) {
       setErrorNueva(
         err instanceof Error

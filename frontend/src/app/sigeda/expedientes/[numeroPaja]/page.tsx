@@ -29,6 +29,7 @@ import {
   DialogoCambiarTitular,
   type DialogoCambiarTitularHandle,
 } from "@/features/sigeda/dialogo-cambiar-titular";
+import { registrarExpedienteReciente } from "@/features/sigeda/expedientes-recientes";
 import { hoyComoFechaIso } from "@/features/sigeda/validacion-archivo";
 import type {
   Completitud,
@@ -121,6 +122,8 @@ export default function ExpedientePage() {
   const cargar = useCallback(async () => {
     if (!sesion) return;
 
+    const esPrimeraCarga = !primeraCargaHecha.current;
+
     if (primeraCargaHecha.current) {
       setActualizando(true);
     } else {
@@ -139,6 +142,14 @@ export default function ExpedientePage() {
       });
       setExpediente(datos);
       primeraCargaHecha.current = true;
+
+      if (esPrimeraCarga) {
+        registrarExpedienteReciente(sesion.cuenta.usuario, {
+          numeroPaja,
+          titular: datos.abonado.titular_vigente?.nombre ?? "Sin titular",
+          sector: datos.abonado.sector,
+        });
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "No fue posible cargar el expediente.",

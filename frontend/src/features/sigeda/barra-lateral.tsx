@@ -13,6 +13,10 @@ type EnlaceNav = {
   href: string;
   etiqueta: string;
   activaCon?: string[];
+  /** "/sigeda" (Inicio) no puede usar el prefijo normal: con él,
+   * CUALQUIER pantalla ("/sigeda/buscar", "/sigeda/completitud"...)
+   * también empieza con "/sigeda/" y quedaría marcada como activa. */
+  exacto?: boolean;
   icono: ReactNode;
 };
 
@@ -25,6 +29,17 @@ const GRUPOS: GrupoNav[] = [
   {
     titulo: "Expediente",
     enlaces: [
+      {
+        href: "/sigeda",
+        etiqueta: "Inicio",
+        exacto: true,
+        icono: (
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3 10.5L12 3l9 7.5" />
+            <path d="M5 9.5V20a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V9.5" />
+          </svg>
+        ),
+      },
       {
         href: "/sigeda/buscar",
         etiqueta: "Buscar expediente",
@@ -145,6 +160,10 @@ export function BarraLateral() {
   }
 
   function esActivo(enlace: EnlaceNav): boolean {
+    if (enlace.exacto) {
+      return pathname === enlace.href;
+    }
+
     if (pathname === enlace.href || pathname.startsWith(`${enlace.href}/`)) {
       return true;
     }
