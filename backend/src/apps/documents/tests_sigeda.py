@@ -799,3 +799,134 @@ class ExportarDocumentosViewTests(TestCase):
                 accion=AccionBitacora.EXPORTACION,
             ).exists(),
         )
+
+
+@override_settings(DOCUMENT_STORAGE_ROOT=_raiz_prueba())
+class ReconciliarDocumentosTests(TestCase):
+    """
+    D-05 (observación 1 de la retroalimentación del Plan de Pruebas,
+    16/11/2026, severidad alta): una versión puede quedar con fila en
+    `version_documento` pero sin archivo confirmado, si el proceso
+    muere entre el commit de la transacción y que `on_commit` mueva el
+    archivo de cuarentena a su ubicación definitiva. Este comando debe
+    sanar eso solo al arrancar.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        shutil.rmtree(_raiz_prueba(), ignore_errors=True)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(_raiz_prueba(), ignore_errors=True)
+        super().tearDownClass()
+
+    def setUp(self):
+        self.abonado = Abonado.objects.create(
+            numero_paja="0412", tipo_abonado=TipoAbonado.PERSONA_FISICA,
+        )
+        self.titular = Persona.objects.create(
+            nombre="Ana Lucía Mora Vega",
+            tipo_identificacion="CEDULA_FISICA",
+            identificacion="1-0000-0123",
+        )
+        VinculoAbonado.objects.create(
+            abonado=self.abonado,
+            persona=self.titular,
+            fecha_inicio=datetime.date(2026, 2, 10),
+            rol="TITULAR",
+        )
+        self.cuenta = Cuenta.objects.create(
+            usuario="secretaria",
+            hash_contrasena=make_password("Secretaria2026!"),
+            perfil="SECRETARIA",
+        )
+        self.tipo_documento = TipoDocumento.objects.get(
+            nombre="Certificación de registro de propiedad",
+        )
+        self.controlador = ControladorDocumentos()
+
+    def _cargar_version_confirmada(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            resultado = self.controlador.cargar_documento(
+                abonado=self.abonado,
+                tipo_documento=self.tipo_documento,
+                persona=self.titular,
+                nombre_identificador=None,
+                fecha_documento=datetime.date(2026, 1, 1),
+                nombre_original="certificacion.pdf",
+                contenido=PDF_MINIMO,
+                cuenta=self.cuenta,
+            )
+
+        return resultado.version
+
+    def test_version_sana_no_hace_nada(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        self._cargar_version_confirmada()
+
+        salida = StringIO()
+        call_command("reconciliar_documentos", stdout=salida)
+
+        self.assertIn("nada que corregir", salida.getvalue())
+        self.assertFalse(
+            RegistroBitacora.objects.filter(accion=AccionBitacora.CUARENTENA).exists(),
+        )
+
+    def test_version_en_cuarentena_se_recupera_sola(self):
+        """
+        Simula exactamente D-05: el archivo quedó en cuarentena (el
+        proceso "murió" antes de que `on_commit` lo confirmara), pero
+        la fila de `version_documento` ya existe.
+        """
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        version = self._cargar_version_confirmada()
+        almacen = AlmacenArchivosCifrados()
+
+        ruta_definitiva = almacen.dir_definitivo / version.ruta_archivo
+        ruta_cuarentena = almacen.dir_cuarentena / version.ruta_archivo
+        ruta_definitiva.rename(ruta_cuarentena)
+
+        self.assertFalse(ruta_definitiva.exists())
+
+        salida = StringIO()
+        call_command("reconciliar_documentos", stdout=salida)
+
+        self.assertIn("1 recuperadas, 0 perdidas", salida.getvalue())
+        self.assertTrue(ruta_definitiva.exists())
+        self.assertFalse(ruta_cuarentena.exists())
+
+        registro = RegistroBitacora.objects.get(accion=AccionBitacora.CUARENTENA)
+        self.assertIsNone(registro.cuenta)
+        self.assertEqual(registro.origen, "SISTEMA")
+        self.assertIn("recuperado", registro.elemento_afectado)
+
+    def test_version_perdida_no_se_esconde(self):
+        """El archivo no está en ningún lado: no se inventa, se deja ver."""
+
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        version = self._cargar_version_confirmada()
+        almacen = AlmacenArchivosCifrados()
+        (almacen.dir_definitivo / version.ruta_archivo).unlink()
+
+        salida = StringIO()
+        error = StringIO()
+
+        with self.assertRaises(SystemExit) as contexto:
+            call_command("reconciliar_documentos", stdout=salida, stderr=error)
+
+        self.assertEqual(contexto.exception.code, 1)
+        self.assertIn("PERDIDO", error.getvalue())
+
+        registro = RegistroBitacora.objects.get(accion=AccionBitacora.CUARENTENA)
+        self.assertIn("no encontrado", registro.elemento_afectado)

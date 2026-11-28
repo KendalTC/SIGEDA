@@ -259,12 +259,76 @@ EOF
     log_info "=================================================================="
 }
 
+create_initial_accounts() {
+    # Las dos cuentas reales de SIGEDA (secretaria/administracion, RF-01),
+    # no el superusuario generico de Django de create_initial_admin: esas
+    # dos son las que de verdad usa la ASADA para entrar a la app. Mismo
+    # patron que el admin (contraseña al azar por build, archivo 0600,
+    # cambio obligatorio), pero aprovechando que SIGEDA ya tiene su propio
+    # mecanismo de contraseña temporal (RF-20, "Cree su contraseña") en
+    # vez de solo pedirlo por texto: es_contrasena_temporal=True fuerza el
+    # cambio en el primer inicio de sesion, no es solo una sugerencia.
+    # Nunca usar seed_sigeda_demo acá: esa es la de datos FICTICIOS para
+    # pruebas (abonado 0412, etc.), nunca para una instalación real.
+    local compose_file="/opt/sigeda/infra/docker/compose.prod.yml"
+    local env_file="/opt/sigeda/infra/docker/.env.prod"
+    local creds_file="/opt/sigeda/CUENTAS_INICIALES_SIGEDA.txt"
+    local secretaria_password
+    local administracion_password
+
+    if [[ -f "${creds_file}" ]]; then
+        log_ok "Ya existen las cuentas iniciales generadas (${creds_file}), no se crean otras."
+        return
+    fi
+
+    log_info "Creando las cuentas reales (secretaria/administracion)..."
+
+    secretaria_password="$(openssl rand -base64 24)"
+    administracion_password="$(openssl rand -base64 24)"
+
+    docker compose --env-file "${env_file}" -f "${compose_file}" run --rm --no-deps backend \
+        python src/manage.py crear_cuentas_iniciales \
+        --secretaria-password "${secretaria_password}" \
+        --administracion-password "${administracion_password}"
+
+    cat > "${creds_file}" <<EOF
+SIGEDA - Cuentas reales iniciales, generadas automáticamente al construir
+esta imagen dorada.
+
+Usuario: secretaria
+Contraseña: ${secretaria_password}
+
+Usuario: administracion
+Contraseña: ${administracion_password}
+
+IMPORTANTE: ambas contraseñas son temporales -- SIGEDA exige cambiarlas en
+el primer inicio de sesión de cada una (RF-20, pantalla "Cree su
+contraseña"), antes de dejar entrar al resto de la aplicación.
+Todas las instalaciones hechas desde esta MISMA imagen dorada comparten
+estas contraseñas hasta que se cambien -- cada build nueva genera
+contraseñas distintas.
+
+Este archivo solo lo puede leer root. Para volver a verlo:
+  wsl -d sigeda-wsl -- sudo cat /opt/sigeda/CUENTAS_INICIALES_SIGEDA.txt
+EOF
+    chmod 600 "${creds_file}"
+
+    log_ok "Cuentas reales iniciales creadas."
+    log_info "=================================================================="
+    log_info " USUARIO: secretaria       CONTRASEÑA: ${secretaria_password}"
+    log_info " USUARIO: administracion   CONTRASEÑA: ${administracion_password}"
+    log_info " Guardadas tambien en ${creds_file} (0600, solo root)."
+    log_info " Ambas son temporales: SIGEDA obliga a cambiarlas al entrar."
+    log_info "=================================================================="
+}
+
 install_systemd_units() {
-    log_info "Instalando sigeda.service, sigeda-backup.timer y sigeda-watchdog.timer (sin modificar)..."
+    log_info "Instalando sigeda.service, sigeda-backup.timer, sigeda-watchdog.timer y sigeda-reconciliacion.timer (sin modificar)..."
 
     /opt/sigeda/scripts/install-systemd.sh
     /opt/sigeda/scripts/install-backup-timer.sh
     /opt/sigeda/scripts/install-watchdog-timer.sh
+    /opt/sigeda/scripts/install-reconciliacion-timer.sh
 
     log_ok "Unidades systemd instaladas y habilitadas."
 }
@@ -308,6 +372,7 @@ main() {
     generate_env_file
     run_initial_migrations
     create_initial_admin
+    create_initial_accounts
     install_systemd_units
     disable_wsl_pro_service
     validate_start_and_health

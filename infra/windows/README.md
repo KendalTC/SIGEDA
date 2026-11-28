@@ -223,17 +223,27 @@ Con el `.exe` (artefacto `SIGEDA-Setup` de Actions) ya en la máquina destino:
    "Iniciando…" mientras arrancan Docker/PostgreSQL/backend/frontend/nginx
    dentro de WSL2; las siguientes veces, si ya estaban corriendo, es casi
    instantáneo.
-3. **Iniciar sesión con el administrador inicial.** Ya no es un paso
-   manual: `provision-golden-image.sh` crea un usuario `admin` con
-   contraseña aleatoria al construir la imagen dorada (distinta en cada
-   build). Para verla:
+3. **Iniciar sesión con las cuentas reales de SIGEDA.** Ya no es un paso
+   manual: `provision-golden-image.sh` crea `secretaria` y `administracion`
+   con contraseñas aleatorias al construir la imagen dorada (distintas en
+   cada build), usando `apps.accounts.management.commands.
+   crear_cuentas_iniciales` — nunca el seed de datos ficticios
+   (`seed_sigeda_demo`), que es solo para desarrollo/pruebas. Para ver las
+   contraseñas:
    ```powershell
-   wsl -d sigeda-wsl -- sudo cat /opt/sigeda/ADMIN_CREDENTIALS_INICIALES.txt
+   wsl -d sigeda-wsl -- sudo cat /opt/sigeda/CUENTAS_INICIALES_SIGEDA.txt
    ```
-4. **Cambiar esa contraseña de inmediato** desde dentro de la app (o crear
-   un usuario administrador propio y desactivar este). Todas las
-   instalaciones hechas desde la misma imagen dorada comparten esa
-   contraseña hasta que se cambie.
+   Ambas son temporales: SIGEDA obliga a cambiarlas (RF-20, "Cree su
+   contraseña") en el primer inicio de sesión de cada una, antes de dejar
+   entrar al resto de la aplicación — no es solo una sugerencia.
+4. Todas las instalaciones hechas desde la misma imagen dorada comparten
+   esas contraseñas hasta que se cambien.
+
+Aparte, `provision-golden-image.sh` también crea un superusuario genérico
+de Django (`admin`, ver `ADMIN_CREDENTIALS_INICIALES.txt`) para la
+administración técnica de bajo nivel (`/admin/` de Django) — no es la
+pantalla de SIGEDA ni hace falta para el uso diario de Secretaría o
+Administración.
 
 ---
 

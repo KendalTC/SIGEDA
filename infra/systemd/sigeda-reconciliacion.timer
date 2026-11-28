@@ -1,0 +1,11 @@
+[Unit]
+Description=SIGEDA - Reconciliar documentos (D-05) cada 2 minutos
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=2min
+AccuracySec=10s
+Unit=sigeda-reconciliacion.service
+
+[Install]
+WantedBy=timers.target

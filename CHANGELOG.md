@@ -154,21 +154,47 @@ El formato utiliza estas categorías:
   alcanzada y usable (login, completitud, buscar expediente). Evidencia
   real, no simulada; ver detalle de lo encontrado en "Pending" abajo.
 
+### Fixed
+
+- `infra/windows/electron/main.js` cargaba `http://127.0.0.1/` (la
+  pantalla genérica que quedó de la base LICS: `src/app/page.tsx`,
+  `/account`, `/system/status`, con módulos "Inventario"/"Ventas" que
+  no aplican a SIGEDA) en vez de `http://127.0.0.1/sigeda/`, la app
+  real. Encontrado el 24/11/2026 en la primera instalación real.
+  Corregido; falta recompilar el `.exe` para confirmarlo en hardware.
+- **D-05 (observación 1 de la retroalimentación del Plan de Pruebas,
+  16/11/2026, severidad alta/crítica según su propia escala): una
+  versión de documento puede quedar con fila en `version_documento`
+  pero sin archivo confirmado.** `cargar_documento`/`cargar_nueva_version`
+  mueven el archivo de cuarentena a su ubicación definitiva con
+  `transaction.on_commit`, DESPUÉS de que la fila ya quedó commiteada
+  — si el proceso muere justo ahí (el daemon de Docker se reinicia
+  solo dentro de WSL2, algo que esta misma laptop ya demostró hoy que
+  pasa de verdad), la fila queda viva con el archivo todavía en
+  cuarentena. Agregado el caso de reconciliación al arrancar que pedía
+  la observación: `apps/documents/management/commands/
+  reconciliar_documentos.py` (autocuración si el archivo sigue en
+  cuarentena; lo deja ver, sin esconderlo, en la bitácora y en la
+  salida si no está en ningún lado), con su propio timer de systemd
+  cada 2 minutos (`sigeda-reconciliacion.timer`, mismo patrón que
+  `sigeda-watchdog.timer`). 3 pruebas automáticas nuevas, probado
+  también de verdad simulando el corte (mover el archivo de vuelta a
+  cuarentena, y borrarlo del todo).
+
+### Added
+
+- `apps/accounts/management/commands/crear_cuentas_iniciales.py`: crea
+  las cuentas reales `secretaria`/`administracion` (sin ningún dato
+  ficticio, a diferencia de `seed_sigeda_demo`) con contraseñas al
+  azar y `es_contrasena_temporal=True` — SIGEDA ya obliga a cambiarlas
+  en el primer inicio de sesión (RF-20), no es solo una sugerencia
+  como con el superusuario genérico de Django. `provision-golden-
+  image.sh` ya lo llama al construir la imagen dorada, mismo patrón
+  que el administrador inicial: contraseñas en
+  `CUENTAS_INICIALES_SIGEDA.txt`, solo root, distintas en cada build.
+
 ### Pending
 
-- **`infra/windows/electron/main.js` carga la URL equivocada**
-  (`http://127.0.0.1/` en vez de `/sigeda/login` o `/sigeda/`): lleva a
-  la pantalla genérica que quedó de la base LICS (`src/app/page.tsx`,
-  `/account`, `/system/status`, con módulos "Inventario"/"Ventas" que no
-  aplican a SIGEDA), nunca a la app real bajo `/sigeda/`. Arreglo simple
-  en el código, pero exige recompilar y volver a probar el `.exe` para
-  confirmarlo.
-- **Ninguna cuenta real (`secretaria`/`administracion`) se crea en una
-  instalación limpia** — `provision-golden-image.sh` solo corre
-  `migrate`, `setup_roles` (roles genéricos de LICS, ya no aplican del
-  todo) y `createsuperuser` (un superusuario genérico de Django, no una
-  fila de `cuenta`). Falta decidir cómo la ASADA crea su primera cuenta
-  real en una instalación de producción.
 - La contraseña de Postgres puede desincronizarse de `.env.prod` si el
   archivo se regenera (p. ej. se borra a mano) después de que el volumen
   de Postgres ya quedó inicializado con una contraseña anterior —

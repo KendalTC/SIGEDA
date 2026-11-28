@@ -5,7 +5,12 @@ const fs = require('fs');
 const path = require('path');
 const backend = require('./lib/backend');
 
-const APP_URL = 'http://127.0.0.1/';
+// "/sigeda/" (no "/", la raíz del todo): la raíz es la pantalla
+// genérica que quedó de la base LICS (src/app/page.tsx, /account,
+// /system/status, con módulos "Inventario"/"Ventas" que no aplican a
+// SIGEDA) -- nunca la app real. Encontrado el 24/11/2026 instalando de
+// verdad: quien abría SIGEDA caía ahí, no en la app.
+const APP_URL = 'http://127.0.0.1/sigeda/';
 const LOADING_PAGE = path.join(__dirname, 'renderer', 'loading.html');
 
 // Ítems del menú que lanzan algo contra los servicios: mientras corre uno,

@@ -387,3 +387,51 @@ class InactividadTokenTests(TestCase):
         self.assertLess(
             timezone.now() - token.ultima_actividad, timedelta(seconds=10),
         )
+
+
+class CrearCuentasInicialesTests(TestCase):
+    """
+    `provision-golden-image.sh` llama a este comando (no a
+    `seed_sigeda_demo`, que es solo para datos ficticios de prueba)
+    para crear las dos cuentas reales en una instalación limpia.
+    """
+
+    def test_crea_secretaria_y_administracion_con_contrasena_temporal(self):
+        from django.core.management import call_command
+
+        call_command(
+            "crear_cuentas_iniciales",
+            "--secretaria-password", "ClaveSecretaria123",
+            "--administracion-password", "ClaveAdministracion123",
+        )
+
+        secretaria = Cuenta.objects.get(usuario="secretaria")
+        administracion = Cuenta.objects.get(usuario="administracion")
+
+        self.assertEqual(secretaria.perfil, "SECRETARIA")
+        self.assertEqual(administracion.perfil, "ADMINISTRADORA")
+        self.assertTrue(secretaria.es_contrasena_temporal)
+        self.assertTrue(administracion.es_contrasena_temporal)
+        self.assertTrue(check_password("ClaveSecretaria123", secretaria.hash_contrasena))
+        self.assertTrue(check_password("ClaveAdministracion123", administracion.hash_contrasena))
+
+    def test_es_idempotente_no_pisa_una_cuenta_ya_creada(self):
+        from django.core.management import call_command
+
+        cuenta_previa = Cuenta.objects.create(
+            usuario="secretaria",
+            hash_contrasena=make_password("YaExistia123"),
+            perfil="SECRETARIA",
+            es_contrasena_temporal=False,
+        )
+
+        call_command(
+            "crear_cuentas_iniciales",
+            "--secretaria-password", "OtraClave456",
+            "--administracion-password", "ClaveAdministracion123",
+        )
+
+        cuenta_previa.refresh_from_db()
+        self.assertTrue(check_password("YaExistia123", cuenta_previa.hash_contrasena))
+        self.assertFalse(cuenta_previa.es_contrasena_temporal)
+        self.assertTrue(Cuenta.objects.filter(usuario="administracion").exists())
