@@ -187,6 +187,11 @@ El formato utiliza estas categorías:
   "Es un archivo PDF. Solo se aceptan PDF o PNG" (contradictorio: PDF
   sí se acepta); ahora dice que está vacío. 2 pruebas automáticas
   nuevas (`controlador.py`).
+- DIMEX se validaba como 11 o 12 dígitos (`controlador_personas.py`),
+  un rango sin confirmar — Kendal confirmó el 28/11/2026 que es 12
+  exactos (la cédula jurídica, 10 dígitos, ya estaba bien). Ajustado el
+  rango, el texto de ayuda de PAN-06
+  (`features/sigeda/identificacion.ts`) y las pruebas automáticas.
 
 ### Added
 

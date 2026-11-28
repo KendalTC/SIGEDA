@@ -12,12 +12,13 @@ from .controlador_busqueda import _SoloAlfanumerico
 from .models import Persona, RolVinculo, TipoIdentificacion
 
 # RN y Anexo B (CLAUDE.md sección 9): cédula física 9 dígitos, cédula
-# jurídica 10 (SUPUESTO: se asumen 10, pendiente con la administradora),
-# DIMEX 11 o 12. Pasaporte no tiene longitud fija (alfanumérico).
+# jurídica 10 (confirmado con Kendal el 28/11/2026), DIMEX 12
+# (confirmado el mismo día; antes se validaba como 11 o 12, un rango
+# sin confirmar). Pasaporte no tiene longitud fija (alfanumérico).
 _LONGITUDES_IDENTIFICACION = {
     TipoIdentificacion.CEDULA_FISICA: (9, 9),
     TipoIdentificacion.CEDULA_JURIDICA: (10, 10),
-    TipoIdentificacion.DIMEX: (11, 12),
+    TipoIdentificacion.DIMEX: (12, 12),
 }
 
 _EJEMPLOS_IDENTIFICACION = {

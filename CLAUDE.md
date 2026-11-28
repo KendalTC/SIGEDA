@@ -324,7 +324,7 @@ Este es el orden definido en la sección 3 del documento de Prototipos:
 - ¿Solo la Administración restaura?
 - ¿Los abonados de baja cuentan en el total?
 - ¿Quién hace la prueba de restauración trimestral y dónde se guarda la clave?
-- ¿Cédula jurídica de 9 o 10 dígitos? (Se asumen 10.)
+- ~~¿Cédula jurídica de 9 o 10 dígitos?~~ **Confirmado 28/11/2026: 10 dígitos.** DIMEX: 12 dígitos (confirmado el mismo día; antes se validaba como 11 o 12).
 - ¿El número de paja tiene ceros iniciales o se reutiliza?
 - Orden de los tipos de documento del 3 al 14.
 - Resolución de la laptop.

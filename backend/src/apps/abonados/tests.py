@@ -1358,20 +1358,37 @@ class AltaAbonadoViewTests(TestCase):
         self.assertEqual(respuesta.status_code, 400)
         self.assertIn("10 dígitos", respuesta.data["detail"])
 
-    def test_dimex_con_11_o_12_digitos_es_valido(self):
-        for sufijo, identificacion in [("0926", "123456789012"), ("0927", "12345678901")]:
-            respuesta = self.cliente.post(
-                reverse("abonados:alta"),
-                {
-                    "numero_paja": sufijo,
-                    "tipo_abonado": "PERSONA_FISICA",
-                    "nombre": "Persona DIMEX",
-                    "tipo_identificacion": "DIMEX",
-                    "identificacion": identificacion,
-                },
-                format="json",
-            )
-            self.assertEqual(respuesta.status_code, 201, respuesta.data)
+    def test_dimex_con_12_digitos_es_valido(self):
+        respuesta = self.cliente.post(
+            reverse("abonados:alta"),
+            {
+                "numero_paja": "0926",
+                "tipo_abonado": "PERSONA_FISICA",
+                "nombre": "Persona DIMEX",
+                "tipo_identificacion": "DIMEX",
+                "identificacion": "123456789012",
+            },
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 201, respuesta.data)
+
+    def test_dimex_con_11_digitos_responde_400(self):
+        """DIMEX es 12 dígitos exactos (confirmado con Kendal el 28/11/2026;
+        antes se validaba como 11 o 12, un rango sin confirmar)."""
+
+        respuesta = self.cliente.post(
+            reverse("abonados:alta"),
+            {
+                "numero_paja": "0927",
+                "tipo_abonado": "PERSONA_FISICA",
+                "nombre": "Persona DIMEX",
+                "tipo_identificacion": "DIMEX",
+                "identificacion": "12345678901",
+            },
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 400)
+        self.assertIn("12 dígitos", respuesta.data["detail"])
 
     def test_dimex_con_10_digitos_responde_400(self):
         respuesta = self.cliente.post(
@@ -1386,7 +1403,7 @@ class AltaAbonadoViewTests(TestCase):
             format="json",
         )
         self.assertEqual(respuesta.status_code, 400)
-        self.assertIn("11 o 12 dígitos", respuesta.data["detail"])
+        self.assertIn("12 dígitos", respuesta.data["detail"])
 
     def test_pasaporte_sin_longitud_fija_es_valido(self):
         respuesta = self.cliente.post(

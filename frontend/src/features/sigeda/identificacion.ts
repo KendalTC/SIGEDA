@@ -13,8 +13,9 @@ export const OPCIONES_TIPO_IDENTIFICACION: Array<{
 ];
 
 /** Nota fija bajo "Número de identificación" en la ficha PAN-06, citada
- * literal. SUPUESTO confirmado en el Anexo de pendientes: cédula
- * jurídica de 10 dígitos. */
+ * literal. Cédula jurídica (10 dígitos) y DIMEX (12 dígitos)
+ * confirmados con Kendal el 28/11/2026 — antes el DIMEX se validaba
+ * como 11 o 12, un rango sin confirmar. */
 export const AYUDA_FORMATOS_IDENTIFICACION =
   "Cédula física: 9 dígitos (0-0000-0000) · jurídica: 10 (3-000-000000) · " +
-  "DIMEX: 11 o 12 · pasaporte: letras y números.";
+  "DIMEX: 12 · pasaporte: letras y números.";
