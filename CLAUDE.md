@@ -15,7 +15,7 @@
   - **Administración (la administradora):** revisa respaldos, completitud y bitácora.
   - Las dos cuentas tienen los mismos permisos (RN-09). Hay una excepción propuesta y todavía por validar: solo la Administración puede autorizar una restauración.
 - **Entorno:**
-  - Una sola laptop con Windows 10 u 11 de 64 bits, en mal estado. Resolución desconocida: SUPUESTO 1366 × 768.
+  - Una sola laptop con Windows 10 u 11 de 64 bits, en mal estado. Resolución confirmada (28/11/2026): 1366 × 768.
   - Se escanea con fotocopiadoras multifuncionales, que generan PDF o PNG.
   - Internet estable, pero SIGEDA funciona sin internet.
   - Respaldo en disco externo; OneDrive solo si se confirma la licencia (S-10).
@@ -320,14 +320,14 @@ Este es el orden definido en la sección 3 del documento de Prototipos:
 3. **Incremento 3:** respaldo y restauración (PAN-08, D-05; faltantes 1 y 2 de LICS) e importación de SADA (PAN-09). El respaldo tiene que funcionar antes de cargar datos reales.
 4. **Incremento 4:** tipos de documento (PAN-10), completitud (PAN-07), bitácora (PAN-11) y exportación (PAN-12).
 
-**Pendientes con la administradora** (sección 11 del documento de Prototipos). Mientras no se resuelvan, usá la propuesta y marcala como SUPUESTO:
-- ¿Solo la Administración restaura?
-- ¿Los abonados de baja cuentan en el total?
-- ¿Quién hace la prueba de restauración trimestral y dónde se guarda la clave?
-- ~~¿Cédula jurídica de 9 o 10 dígitos?~~ **Confirmado 28/11/2026: 10 dígitos.** DIMEX: 12 dígitos (confirmado el mismo día; antes se validaba como 11 o 12).
-- ¿El número de paja tiene ceros iniciales o se reutiliza?
-- Orden de los tipos de documento del 3 al 14.
-- Resolución de la laptop.
+**Pendientes con la administradora** (sección 11 del documento de Prototipos), **todas confirmadas por Kendal el 28/11/2026**:
+- ~~¿Solo la Administración restaura?~~ **Sí.** Ya estaba implementado así (`RestaurarRespaldoView`, `apps/respaldos/sigeda_views.py`): cualquier sesión puede abrir el diálogo D-05, pero restaurar exige la contraseña real de la cuenta `administracion` en concreto, sin importar quién tenga la sesión activa.
+- ~~¿Los abonados de baja cuentan en el total?~~ **No.** Ya estaba implementado así (`servicio_completitud.resumen_completitud_global`, filtra `estado=ACTIVO`); la ficha PAN-07 ya lo rotula "Total activos (los de baja no cuentan)".
+- ~~¿Quién hace la prueba de restauración trimestral y dónde se guarda la clave?~~ **No es necesaria; se deja como está.** Decisión explícita de Kendal, no un pendiente técnico.
+- ~~¿Cédula jurídica de 9 o 10 dígitos?~~ **10 dígitos.** DIMEX: 12 dígitos (antes se validaba como 11 o 12).
+- ~~¿El número de paja tiene ceros iniciales o se reutiliza?~~ **Es indiferente, y no se reutiliza** (nunca se borra un abonado, solo se da de baja — no hace falta ningún cambio de código).
+- ~~Orden de los tipos de documento del 3 al 14?~~ **Se deja como está** (el orden ya listado en la sección 5 de este archivo).
+- ~~Resolución de la laptop?~~ **La misma que se usó durante todo el proyecto** (SUPUESTO original, 1366×768 — confirmado, no hace falta cambiarlo).
 
 Además hay un riesgo aceptado: si se bloquean las dos cuentas, lo resuelve el soporte técnico en el servidor. No hay código de recuperación.
 
